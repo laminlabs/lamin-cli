@@ -728,6 +728,17 @@ def test_hub_failure_falls_back_to_another_access_method(monkeypatch):
     assert "hub unavailable" in translations[0].skipped[0][1]
 
 
+def test_missing_hub_credentials_fall_back_to_another_access_method(monkeypatch):
+    monkeypatch.setattr(
+        "lamindb_setup.core._hub_core.access_aws",
+        lambda path: {"credentials": {}, "accessibility": {}},
+    )
+    _fake_resolved(monkeypatch, by_uri={URI: _managed_s3_input("s3://bucket/a")})
+    _, translations = _translate(URI, access="credentials,presigned")
+    assert translations[0].via == "presigned"
+    assert "Hub did not return credentials" in translations[0].skipped[0][1]
+
+
 def test_multiple_aws_roots_cannot_share_a_refreshable_profile():
     a = _credential_translation()
     b = _credential_translation()

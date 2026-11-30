@@ -371,21 +371,26 @@ def _access_credentials(
                         f"could not get AWS credentials: {error}"
                     ) from error
                 credentials = info.get("credentials")
-                if credentials:
-                    env = {
-                        "AWS_ACCESS_KEY_ID": str(credentials["key"]),
-                        "AWS_SECRET_ACCESS_KEY": str(credentials["secret"]),
-                    }
-                    if credentials.get("token"):
-                        env["AWS_SESSION_TOKEN"] = str(credentials["token"])
-                    accessibility = info.get("accessibility") or {}
-                    root = accessibility.get("storage_root")
-                    if accessibility.get("is_managed") and root:
-                        root = root.rstrip("/")
-                        if str(path) == root or str(path).startswith(root + "/"):
-                            aws_root = root
-                            if root in chosen_aws_credentials:
-                                env = chosen_aws_credentials[root].copy()
+                if (
+                    not credentials
+                    or not credentials.get("key")
+                    or not credentials.get("secret")
+                ):
+                    raise AccessUnavailable("Hub did not return credentials")
+                env = {
+                    "AWS_ACCESS_KEY_ID": str(credentials["key"]),
+                    "AWS_SECRET_ACCESS_KEY": str(credentials["secret"]),
+                }
+                if credentials.get("token"):
+                    env["AWS_SESSION_TOKEN"] = str(credentials["token"])
+                accessibility = info.get("accessibility") or {}
+                root = accessibility.get("storage_root")
+                if accessibility.get("is_managed") and root:
+                    root = root.rstrip("/")
+                    if str(path) == root or str(path).startswith(root + "/"):
+                        aws_root = root
+                        if root in chosen_aws_credentials:
+                            env = chosen_aws_credentials[root].copy()
         endpoint = _credentials.endpoint_url(path)
         if endpoint:
             env["AWS_ENDPOINT_URL"] = endpoint
