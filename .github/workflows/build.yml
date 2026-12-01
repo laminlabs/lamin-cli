@@ -95,5 +95,5 @@ jobs:
       - run: uv pip install --system git+https://github.com/laminlabs/laminprofiler
       - run: nox -s setup
       - run: lamin login
-      - run: lamin connect laminlabs/lamindb-benchmarks
+      - run: lamin connect laminlabs/lamindb-dev
       - run: laminprofiler benchmark tests/profiling
