@@ -160,7 +160,8 @@ class Runner:
     ) -> modal.Image:
         if env_variables is None:
             env_variables = {}
-        base_packages = ["lamindb", "httpx_retries"]
+        # PyPI lamindb still installs psycopg2. The copied local source needs psycopg 3.
+        base_packages = ["lamindb", "httpx_retries", "psycopg[binary]>=3.1.12,<4"]
         if packages is None:
             packages = base_packages
         else:
