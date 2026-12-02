@@ -7,6 +7,9 @@ from pathlib import Path
 import lamindb_setup as ln_setup
 import modal
 
+# modal 1.7 rejects image builders through 2024.10.
+os.environ["MODAL_IMAGE_BUILDER_VERSION"] = "2025.06"
+
 
 def run_script(path: Path) -> dict:
     """Takes a path to a script for running it as a function through Modal."""
