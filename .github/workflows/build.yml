@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [release, main]
+    branches: [main, benchmark]
   pull_request:
 
 jobs:
@@ -59,7 +59,8 @@ jobs:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
       - run: pip install git+https://github.com/laminlabs/laminci
-      - run: uv pip install --system pytest nbproject_test
+      # pytest-cov 7 drops subprocess measurement. These tests invoke `lamin` in subprocesses.
+      - run: uv pip install --system pytest nbproject_test "pytest-cov<7.0.0"
       - run: uv pip install --system modal
         if: ${{ matrix.group == 'modal' }}
       - run: modal token set --token-id ${{ secrets.MODAL_DEV_TOKEN_ID }} --token-secret ${{ secrets.MODAL_DEV_TOKEN_SECRET }}
@@ -71,12 +72,18 @@ jobs:
       - run: lamin login
         env:
           LAMIN_API_KEY: ${{ secrets.LAMIN_API_KEY_TESTUSER1 }}
-      - run: pytest tests/core
+      - run: pytest --cov=lamin_cli --cov-append --cov-report=term-missing tests/core
         if: ${{ matrix.group == 'core' }}
-      - run: pytest tests/agents
+      - run: pytest --cov=lamin_cli --cov-append --cov-report=term-missing tests/agents
         if: ${{ matrix.group == 'agents' }}
-      - run: pytest tests/modal
+      - run: pytest --cov=lamin_cli --cov-append --cov-report=term-missing tests/modal
         if: ${{ matrix.group == 'modal' }}
+      - name: upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage--${{ matrix.group }}
+          path: .coverage
+          include-hidden-files: true
 
   profile:
     runs-on: ubuntu-latest
@@ -97,3 +104,36 @@ jobs:
       - run: lamin login
       - run: lamin connect laminlabs/lamindb-dev
       - run: laminprofiler benchmark tests/profiling
+
+  coverage:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: |
+          python -m pip install -U uv
+          uv pip install --system coverage[toml]
+          uv pip install --system --no-deps .
+
+      - uses: actions/download-artifact@v4
+      - name: run coverage
+        run: |
+          coverage combine coverage--*/.coverage*
+          coverage report --fail-under=0
+          coverage xml
+      - uses: codecov/codecov-action@v2
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+      - name: save coverage artifact
+        if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/benchmark' }}
+        env:
+          LAMIN_API_KEY: ${{ secrets.LAMIN_API_KEY_LAMINDB_DEV_BOT }}
+        run: |
+          uv pip install --system git+https://github.com/laminlabs/lamindb
+          uv pip install --system git+https://github.com/laminlabs/laminprofiler
+          lamin login
+          lamin connect laminlabs/lamindb-dev
+          laminprofiler coverage coverage.xml --product lamin_cli
