@@ -8,9 +8,10 @@ else:
     import rich_click as click
 
 
+# keep this docstring in sync with lamindb_setup.migrate
 @click.group()
 def migrate():
-    """Manage database schema migrations."""
+    """Manage migrations of the SQL database."""
 
 
 @migrate.command("create")
