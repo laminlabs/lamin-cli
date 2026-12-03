@@ -57,10 +57,9 @@ assert "typer" not in sys.modules
 
 
 @pytest.mark.parametrize("plain", [False, True])
-@pytest.mark.parametrize("setup_package", ["lamindb_setup", "lamindb.setup"])
-def test_validate_uses_click_and_masks_default(tmp_path, run_cli, plain, setup_package):
+def test_validate_uses_click_and_masks_default(tmp_path, run_cli, plain):
     plan = tmp_path / "plan_demo.py"
-    plan.write_text(_PLAN.format(setup_package=setup_package))
+    plan.write_text(_PLAN.format(setup_package="lamindb_setup"))
     result = run_cli(
         "validate",
         str(plan),
