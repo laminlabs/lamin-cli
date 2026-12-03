@@ -228,7 +228,7 @@ def login(user: str, key: str | None):
 
     After authenticating once, you can re-authenticate and switch between accounts via `lamin login myhandle`.
 
-    → Python/R alternative: {func}`~lamindb.setup.login`
+    → Py/R alternative: {func}`~lamindb_setup.login`
     """
     return login_(user, key=key)
 
@@ -292,7 +292,7 @@ def init(
     lamin init --storage s3://my-bucket --db "postgresql://user:password@host:port/database"
     ```
 
-    → Python/R alternative: {func}`~lamindb.setup.init`
+    → Py/R alternative: {func}`~lamindb_setup.init`
     """
     return init_(storage=storage, db=db, modules=modules, name=name)
 
@@ -323,7 +323,7 @@ def connect(instance: str, here: bool, use_proxy_db: bool):
     lamin connect laminlabs/cellxgene --use-proxy-db
     ```
 
-    → Python/R alternative: create a database object via {class}`~lamindb.DB` or set the default database of your Python/R session via {func}`~lamindb.connect`
+    → Py/R alternative: create a database object via {class}`~lamindb.DB` or set the default database of your Python/R session via {func}`~lamindb.connect`
     """
     return connect_(instance, here=here, use_proxy_db=use_proxy_db)
 
@@ -343,7 +343,7 @@ def disconnect(here: bool):
     lamin disconnect
     ```
 
-    → Python/R alternative: {func}`~lamindb.setup.disconnect`
+    → Py/R alternative: {func}`~lamindb_setup.disconnect`
     """
     return disconnect_(here=here)
 
@@ -373,7 +373,7 @@ def create(
     lamin create project my_project
     ```
 
-    → Python/R alternative: {class}`~lamindb.Branch` and {class}`~lamindb.Project`.
+    → Py/R alternative: {class}`~lamindb.Branch` and {class}`~lamindb.Project`.
     """
     resolved_name = name if name is not None else name_opt
     if resolved_name is None:
@@ -428,7 +428,7 @@ def list_(registry: Literal["branch", "space"], limit: int):
     lamin list space
     ```
 
-    → Python/R alternative: {meth}`~lamindb.Branch.to_dataframe()`
+    → Py/R alternative: {meth}`~lamindb.Branch.to_dataframe()`
     """
     assert registry in {"branch", "space"}, "Currently only supports listing branches and spaces."
 
@@ -494,7 +494,7 @@ def switch(
 
     Find more info in the {class}`~lamindb.Branch` and {class}`~lamindb.Space` documents.
 
-    → Python/R alternative: {attr}`~lamindb.setup.core.SetupSettings.branch` and {attr}`~lamindb.setup.core.SetupSettings.space`
+    → Py/R alternative: {attr}`~lamindb_setup.core.SetupSettings.branch` and {attr}`~lamindb_setup.core.SetupSettings.space`
     """
     def _switch_target(target_name: str | None, *, switch_space: bool) -> None:
         if not switch_space and ln_setup.settings.instance.is_managed_by_hub:
@@ -552,7 +552,7 @@ def merge(branch: str):
 
     Find more info in the {class}`~lamindb.Branch` document.
 
-    → Python/R alternative: {func}`~lamindb.setup.merge`
+    → Py/R alternative: {func}`~lamindb_setup.merge`
     """
     from lamindb_setup import merge as merge_
 
@@ -571,7 +571,7 @@ def info(schema: bool):
 
     Manage settings via [lamin settings](https://docs.lamin.ai/cli#settings).
 
-    → Python/R alternative: {func}`~lamindb.setup.settings`
+    → Py/R alternative: {data}`~lamindb_setup.settings`
     """
     if schema:
         from lamindb_setup._schema import view
@@ -619,7 +619,7 @@ def delete(entity: str, name: str | None = None, uid: str | None = None, key: st
     lamin delete account/name
     ```
 
-    → Python/R alternative: {meth}`~lamindb.models.SQLRecord.delete` and {func}`~lamindb.setup.delete`
+    → Py/R alternative: {meth}`~lamindb.models.SQLRecord.delete` and {func}`~lamindb_setup.delete`
     """
     from lamin_cli._delete import delete as delete_
 
@@ -688,7 +688,7 @@ def load(entity: str | None = None, uid: str | None = None, key: str | None = No
     lamin load --key mydatasets/mytable.parquet --store-kwargs '{"batch_size": 20}'
     ```
 
-    → Python/R alternative: {func}`~lamindb.Artifact.load`, no equivalent for transforms
+    → Py/R alternative: {func}`~lamindb.Artifact.load`, no equivalent for transforms
     """
     from lamin_cli._load import load as load_
     from lamin_cli._notes import parse_note_target
@@ -832,7 +832,7 @@ def describe(
     lamin describe branch --name main
     ```
 
-    → Python/R alternative: {meth}`~lamindb.Artifact.describe`
+    → Py/R alternative: {meth}`~lamindb.Artifact.describe`
     """
     _describe(entity=entity, uid=uid, key=key, name=name, include=include)
 
@@ -1100,7 +1100,7 @@ def save(
 
     Also see: {ref}`sync-code-with-git`
 
-    → Python/R alternative: {class}`~lamindb.Artifact` and {class}`~lamindb.Transform`
+    → Py/R alternative: {class}`~lamindb.Artifact` and {class}`~lamindb.Transform`
     """
     if save_(
         path=path,
@@ -1160,7 +1160,7 @@ def track(ctx: click.Context):
 
     :::
 
-    → Python/R alternative: {func}`~lamindb.track` and {func}`~lamindb.finish` for (non-shell) scripts or notebooks
+    → Py/R alternative: {func}`~lamindb.track` and {func}`~lamindb.finish` for (non-shell) scripts or notebooks
     """
     if ctx.invoked_subcommand is not None:
         return None
@@ -1308,7 +1308,7 @@ def finish():
 
     This can be a shell script run, or a Claude Code, Copilot, Cursor, or Codex session.
 
-    → Python/R alternative: {func}`~lamindb.finish` for (non-shell) scripts or notebooks
+    → Py/R alternative: {func}`~lamindb.finish` for (non-shell) scripts or notebooks
     """
     return _finish_tracked_session()
 
@@ -1362,7 +1362,7 @@ def annotate(entity: str | None, key: str, uid: str, name: str, project: str, ul
     lamin annotate branch --readme README.md  # current branch; or --name my_branch
     ```
 
-    → Python/R alternative: `artifact.features.add_values()` via {meth}`~lamindb.models.FeatureManager.add_values`, `artifact.projects.add()`, `artifact.ulabels.add()`, `artifact.records.add()`, ... via {meth}`~lamindb.models.RelatedManager.add`, and `artifact.version_tag = \"1.0\"; artifact.save()` for version tags.
+    → Py/R alternative: `artifact.features.add_values()` via {meth}`~lamindb.models.FeatureManager.add_values`, `artifact.projects.add()`, `artifact.ulabels.add()`, `artifact.records.add()`, ... via {meth}`~lamindb.models.RelatedManager.add`, and `artifact.version_tag = \"1.0\"; artifact.save()` for version tags.
     """
     from lamin_cli._annotate import (
         ANNOTATE_REGISTRIES,
@@ -1635,7 +1635,7 @@ def run(
     following the instance's `keep_artifacts_local` setting; pass `--upload-outputs`
     to force it for this run. Use `--dry-run` to preview all of this first.
 
-    → Python/R alternative: no equivalent
+    → Py/R alternative: no equivalent
     """
     from lamin_cli._run import (
         DEFAULT_ACCESS,
@@ -1716,7 +1716,7 @@ def integrations():
     lamin integrations notion sync db7c1d2ec3a6495e859f8d21d533dd27 --depth 1 --space my-space --apply
     ```
 
-    → Python/R alternative: {func}`~lamindb.integrations.notion.sync_objects_from_notion`
+    → Py/R alternative: {func}`~lamindb.integrations.notion.sync_objects_from_notion`
     """
 
 

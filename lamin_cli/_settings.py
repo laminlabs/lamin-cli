@@ -16,11 +16,11 @@ def settings(ctx):
 
     Get or set the following settings:
 
-    - `dev-dir` → development directory {attr}`~lamindb.setup.core.SetupSettings.dev_dir`
-    - `cache-dir` → cache directory {attr}`~lamindb.setup.core.SetupSettings.cache_dir`
-    - `modules` → environment schema modules {attr}`~lamindb.setup.core.SetupSettings.modules`
-    - `branch` → current {attr}`~lamindb.setup.core.SetupSettings.branch`
-    - `space` → current {attr}`~lamindb.setup.core.SetupSettings.space`
+    - `dev-dir` → development directory {attr}`~lamindb_setup.core.SetupSettings.dev_dir`
+    - `cache-dir` → cache directory {attr}`~lamindb_setup.core.SetupSettings.cache_dir`
+    - `modules` → environment schema modules {attr}`~lamindb_setup.core.SetupSettings.modules`
+    - `branch` → current {attr}`~lamindb_setup.core.SetupSettings.branch`
+    - `space` → current {attr}`~lamindb_setup.core.SetupSettings.space`
     - `mount` → read-only mounts of storage locations, used by `lamin run` to read inputs in place
     - `run-where` → default place for `lamin run` (overridden by `$LAMIN_RUN_WHERE` and `--where`)
     - `run-access` → default access methods for inputs of `lamin run` (overridden by `$LAMIN_RUN_ACCESS` and `--access`)
@@ -61,7 +61,7 @@ def settings(ctx):
     lamin settings run-access unset
     ```
 
-    → Python/R alternative: {attr}`~lamindb.setup.core.SetupSettings.dev_dir`, {attr}`~lamindb.setup.core.SetupSettings.cache_dir`, {attr}`~lamindb.setup.core.SetupSettings.modules`, {attr}`~lamindb.setup.core.SetupSettings.branch`, and {attr}`~lamindb.setup.core.SetupSettings.space`
+    → Py/R alternative: {attr}`~lamindb_setup.core.SetupSettings.dev_dir`, {attr}`~lamindb_setup.core.SetupSettings.cache_dir`, {attr}`~lamindb_setup.core.SetupSettings.modules`, {attr}`~lamindb_setup.core.SetupSettings.branch`, and {attr}`~lamindb_setup.core.SetupSettings.space`
     """
     if ctx.invoked_subcommand is None:
         from lamindb_setup import settings as settings_
