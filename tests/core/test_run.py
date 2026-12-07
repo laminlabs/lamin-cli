@@ -67,6 +67,8 @@ def test_key_segments_are_percent_decoded():
         ("lamin://acme/data/artifact/key", "Missing key"),
         (f"lamin://acme/data/artifact/{UID16}/../../.ssh", "are not allowed"),
         ("lamin://acme/data/artifact/key/a/../b", "are not allowed"),
+        (f"lamin://acme/data/artifact/{UID16}/..%2F..%2F.ssh", "are not allowed"),
+        ("lamin://acme/data/artifact/key/a%5C..%5Cb", "are not allowed"),
         (f"lamin://acme/data/artifact/{UID16}//x", "Empty path segment"),
         ("lamin://acme/data/artifact/key/a?brnach=dev", "Unknown query parameter"),
         (f"lamin://acme/data/artifact/{UID16}?space=x", "only allowed in the key form"),
@@ -1429,14 +1431,20 @@ def test_an_unknown_branch_errors_clearly(tmp_path, where_setting):
     assert "no-such-branch" in result.stderr
 
 
+@pytest.mark.parametrize("executable", [False, True])
 def test_dry_run_reports_without_executing_or_saving(
-    tmp_path, input_artifact, where_setting
+    tmp_path, input_artifact, where_setting, executable
 ):
     import lamindb as ln
     import lamindb_setup as ln_setup
 
     marker = tmp_path / "ran"
-    script = _script(tmp_path, f"open({str(marker)!r}, 'w').close()")
+    script = _script(
+        tmp_path, f"#!{sys.executable}\nopen({str(marker)!r}, 'w').close()\n"
+    )
+    if executable:
+        # an executable script runs directly, so probing its version would run it
+        script.chmod(0o755)
     slug = ln_setup.settings.instance.slug
     uri = f"lamin://{slug}/artifact/key/lamin-run-test/input.txt"
     before = ln.Run.filter(transform__key="script.py").count()
