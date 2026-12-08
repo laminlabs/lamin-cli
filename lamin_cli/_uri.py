@@ -80,9 +80,12 @@ def _segments(path: str) -> list[str]:
     segments = [unquote(part) for part in path.split("/")]
     if any(part == "" for part in segments):
         raise InvalidLaminUri(f"Empty path segment. Expected {FORMS}.")
-    if any(part in {".", ".."} for part in segments):
-        # a subpath is appended to a local path, so traversal must be impossible
-        raise InvalidLaminUri("Path segments '.' and '..' are not allowed.")
+    if any(part in {".", ".."} or "/" in part or "\\" in part for part in segments):
+        # a subpath is appended to a local path, so traversal must be impossible;
+        # checked after decoding, so %2F cannot smuggle '../' into one segment
+        raise InvalidLaminUri(
+            "Path segments '.', '..' and encoded separators are not allowed."
+        )
     return segments
 
 

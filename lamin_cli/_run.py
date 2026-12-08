@@ -1198,14 +1198,15 @@ def run_dry(request: RunRequest) -> int:
     # constructing (not saving) a Transform still runs its own reuse-by-key /
     # reuse-by-content-hash lookup, so this reports the real outcome without a write
     path = Path(target)
+    # never probe the target itself: `<target> --version` would execute it
     if kind == "script":
         interpreter = command_for(target)[0]
-        version = _probe_version(interpreter)
+        version = _probe_version(interpreter) if interpreter != target else None
         transform = ln.Transform(
             key=path.name, source_code=path.read_text(), kind="script"
         )
     else:
-        version = _probe_version(target)
+        version = None
         transform = ln.Transform(key=path.name, kind="pipeline")
     outcome = "would create a new" if transform._state.adding else "would reuse the"
     _note(f"transform: {outcome} transform {path.name!r} (uid={transform.uid})")
