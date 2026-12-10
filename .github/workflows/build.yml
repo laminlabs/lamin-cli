@@ -74,6 +74,9 @@ jobs:
           LAMIN_API_KEY: ${{ secrets.LAMIN_API_KEY_TESTUSER1 }}
       - run: pytest --cov=lamin_cli --cov-append --cov-report=term-missing tests/core
         if: ${{ matrix.group == 'core' }}
+        env:
+          # Own name so login() does not treat it as the session user.
+          LAMIN_API_KEY_LAMINDB_DEV_BOT: ${{ secrets.LAMIN_API_KEY_LAMINDB_DEV_BOT }}
       - run: pytest --cov=lamin_cli --cov-append --cov-report=term-missing tests/agents
         if: ${{ matrix.group == 'agents' }}
       - run: pytest --cov=lamin_cli --cov-append --cov-report=term-missing tests/modal
