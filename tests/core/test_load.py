@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -208,54 +209,73 @@ def test_decompose_url():
     assert uid == "UrcIKR8v0ywim0pE"
 
 
+def _login_lamindb_dev_bot() -> None:
+    api_key = os.environ.get("LAMIN_API_KEY_LAMINDB_DEV_BOT")
+    if not api_key:
+        raise RuntimeError(
+            "Set LAMIN_API_KEY_LAMINDB_DEV_BOT to read laminlabs/lamindb-dev storage"
+        )
+    ln_setup.login(api_key=api_key)
+    handle = ln_setup.settings.user.handle
+    if handle != "lamindb-dev-bot":
+        raise RuntimeError(
+            "LAMIN_API_KEY_LAMINDB_DEV_BOT authenticated as"
+            f" {handle!r}, expected 'lamindb-dev-bot'"
+        )
+
+
 def test_load_transform():
     ln_setup.settings.dev_dir = None
-
-    # check via a renamed instance
-    result = subprocess.run(
-        "lamin load"
-        " 'https://lamin.ai/laminlabs/lamin-dev1072025/transform/EWKgIa9dJB0n'"
-        " --with-env",
-        shell=True,
-        capture_output=True,
-    )
-    assert result.returncode == 0
-
-    result = subprocess.run(
-        "lamin load"
-        " 'https://lamin.ai/laminlabs/lamin-dev/transform/VFYCIuaw2GsX0000'"
-        " --with-env",
-        shell=True,
-        capture_output=True,
-    )
-    assert result.returncode == 0
-
+    # Renamed-instance URLs for lamin-dev1072025 stay covered in lamindb-setup.
+    # These transforms are stored on laminlabs/lamindb-dev.
     path1 = Path("run-track-and-finish.py")
     path2 = Path("run-track-and-finish__requirements.txt")
-    assert path1.exists()
-    assert path2.exists()
+    try:
+        _login_lamindb_dev_bot()
+        result = subprocess.run(
+            "lamin load"
+            " 'https://lamin.ai/laminlabs/lamindb-dev/transform/EWKgIa9dJB0n'"
+            " --with-env",
+            shell=True,
+            capture_output=True,
+        )
+        assert result.returncode == 0
 
-    subprocess.run("lamin connect laminlabs/lamin-dev", shell=True)
+        result = subprocess.run(
+            "lamin load"
+            " 'https://lamin.ai/laminlabs/lamindb-dev/transform/VFYCIuaw2GsX0000'"
+            " --with-env",
+            shell=True,
+            capture_output=True,
+        )
+        assert result.returncode == 0
 
-    # below will fail because it will say "these files already exist"
-    result = subprocess.run(
-        "lamin load transform --uid VFYCIuaw2GsX --with-env",
-        shell=True,
-        capture_output=True,
-    )
-    assert result.returncode == 1
-    path1.unlink()
-    path2.unlink()
+        assert path1.exists()
+        assert path2.exists()
 
-    # partial uid
-    result = subprocess.run(
-        "lamin load transform --uid VFYCIuaw2GsX --with-env",
-        shell=True,
-        capture_output=True,
-    )
-    assert result.returncode == 0
-    path1.unlink()
-    path2.unlink()
+        subprocess.run("lamin connect laminlabs/lamindb-dev", shell=True)
+
+        # below will fail because it will say "these files already exist"
+        result = subprocess.run(
+            "lamin load transform --uid VFYCIuaw2GsX --with-env",
+            shell=True,
+            capture_output=True,
+        )
+        assert result.returncode == 1
+        path1.unlink()
+        path2.unlink()
+
+        # partial uid
+        result = subprocess.run(
+            "lamin load transform --uid VFYCIuaw2GsX --with-env",
+            shell=True,
+            capture_output=True,
+        )
+        assert result.returncode == 0
+    finally:
+        path1.unlink(missing_ok=True)
+        path2.unlink(missing_ok=True)
+        ln_setup.login("testuser1")
 
 
 def test_get_load_artifact():
