@@ -4,26 +4,43 @@ from django.db import OperationalError, ProgrammingError
 from lamindb_setup import logger
 
 
-def _count_instance_records() -> dict[str, int]:
-    """Count all records across SQLRecord registries in parallel.
+def _count_instance_records(
+    space_ids: list[int] | None = None,
+) -> dict[str, int]:
+    """Count SQLRecord rows that an export would include.
+
+    Registries with a `space_id` column are limited to `space_ids`. The default
+    is the `all` space (id=1), matching `lamindb_setup.io.export_db`.
 
     Returns:
-        Dictionary mapping table names (format: "app_label.ModelName") to  their record counts.
+        Dictionary mapping table names (format: "app_label.ModelName") to their record counts.
 
     Example:
-        >>> counts = _count_all_records()
+        >>> counts = _count_instance_records()
         >>> counts
         {'lamindb.Artifact': 1523, 'lamindb.Collection': 42, 'bionty.Gene': 60000}
     """
     # Import here to ensure that models are loaded
     from django.apps import apps
     from lamindb.models import SQLRecord
+    from lamindb_setup.io import DEFAULT_EXPORT_SPACE_ID
+
+    if space_ids is None:
+        included_space_ids = [DEFAULT_EXPORT_SPACE_ID]
+    else:
+        included_space_ids = [int(space_id) for space_id in space_ids]
 
     def _count_model(model):
         """Count records for a single model."""
         table_name = f"{model._meta.app_label}.{model.__name__}"
         try:
-            return (table_name, model.objects.count())
+            queryset = model.objects.all()
+            has_space = any(
+                field.column == "space_id" for field in model._meta.concrete_fields
+            )
+            if has_space:
+                queryset = queryset.filter(space_id__in=included_space_ids)
+            return (table_name, queryset.count())
         except (OperationalError, ProgrammingError) as e:
             logger.warning(f"Could not count {table_name}: {e}")
             return (table_name, 0)
