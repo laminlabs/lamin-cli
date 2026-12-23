@@ -9,10 +9,6 @@ from pathlib import Path
 
 import lamindb_setup as ln_setup
 
-from lamin_cli.clone._clone_verification import (
-    _count_instance_records,
-)
-
 if os.environ.get("NO_RICH"):
     import click as click
 else:
@@ -35,7 +31,8 @@ def io():
 
     → Guide: {doc}`transfer` → Py/R alternative: {func}`~lamindb.core.sync`
 
-    Use `lamin io snapshot` to create an SQLite snapshot of the current database:
+    Use `lamin io snapshot` to create an SQLite snapshot of the current database.
+    The snapshot includes the `all` space only (`space_id=1`):
 
     ```
     lamin io snapshot
@@ -47,7 +44,8 @@ def io():
     lamin io importdb --input-dir path/to/parquet/files
     ```
 
-    Use `lamin io exportdb` to export data to parquet files:
+    Use `lamin io exportdb` to export data to parquet files.
+    The export includes the `all` space only (`space_id=1`):
 
     ```
     lamin io exportdb --output-dir path/to/parquet/files
@@ -156,8 +154,13 @@ def sync(
 # fmt: on
 def snapshot(upload: bool, track: bool) -> None:
     # An. "SQLite" starts with an "ess" sound, so the article is "an SQLite snapshot."
-    """Create an SQLite snapshot of the current database."""
-    from lamindb_setup.io import export_db
+    """Create an SQLite snapshot of the current database.
+
+    Only the `all` space (`space_id=1`) is included. Other spaces are left out
+    so restricted records are not published. A warning is printed when the
+    instance has any.
+    """
+    from lamindb_setup.io import count_instance_records, export_db
     if not ln_setup.settings.is_configured:
         raise click.ClickException(
             "Not connected to an instance. Please run: lamin connect account/name"
@@ -170,7 +173,8 @@ def snapshot(upload: bool, track: bool) -> None:
 
     import lamindb as ln
 
-    original_counts = _count_instance_records()
+    # Same default as export_db: count only the `all` space so verification matches.
+    original_counts = count_instance_records()
 
     modules_without_lamindb = ln_setup.settings.instance.modules
     modules_complete = modules_without_lamindb.copy()
@@ -235,7 +239,10 @@ def snapshot(upload: bool, track: bool) -> None:
 @click.option("--chunk-size", type=int, default=500_000, help="Number of rows per chunk for large tables.")
 # fmt: on
 def exportdb(modules: str | None, output_dir: str, max_workers: int, chunk_size: int):
-    """Export registries to parquet files."""
+    """Export registries to parquet files.
+
+    Only the `all` space (`space_id=1`) is included.
+    """
     from lamindb_setup.io import export_db
     if not ln_setup.settings.is_configured:
         raise click.ClickException(
