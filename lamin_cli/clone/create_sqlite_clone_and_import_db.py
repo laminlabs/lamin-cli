@@ -1,14 +1,15 @@
 import argparse
 import json
 import sys
-from pathlib import Path
 
 import lamindb_setup as ln_setup
 
 if __name__ == "__main__":
-    from lamindb_setup.io import import_db
-
-    sys.path.insert(0, str(Path(__file__).parent.parent))
+    from lamindb_setup.io import (
+        compare_record_counts,
+        count_instance_records,
+        import_db,
+    )
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--instance-name", required=True)
@@ -36,14 +37,9 @@ if __name__ == "__main__":
     with connection.cursor() as cursor:
         cursor.execute("PRAGMA wal_checkpoint(FULL)")
 
-    from lamin_cli.clone._clone_verification import (
-        _compare_record_counts,
-        _count_instance_records,
-    )
-
-    clone_counts = _count_instance_records()
+    clone_counts = count_instance_records()
     original_counts = json.loads(args.original_counts)
-    mismatches = _compare_record_counts(original_counts, clone_counts)
+    mismatches = compare_record_counts(original_counts, clone_counts)
     if mismatches:
         print(json.dumps(mismatches), file=sys.stderr)
         sys.exit(1)

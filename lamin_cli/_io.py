@@ -9,10 +9,6 @@ from pathlib import Path
 
 import lamindb_setup as ln_setup
 
-from lamin_cli.clone._clone_verification import (
-    _count_instance_records,
-)
-
 if os.environ.get("NO_RICH"):
     import click as click
 else:
@@ -164,7 +160,7 @@ def snapshot(upload: bool, track: bool) -> None:
     so restricted records are not published. A warning is printed when the
     instance has any.
     """
-    from lamindb_setup.io import export_db
+    from lamindb_setup.io import count_instance_records, export_db
     if not ln_setup.settings.is_configured:
         raise click.ClickException(
             "Not connected to an instance. Please run: lamin connect account/name"
@@ -178,7 +174,7 @@ def snapshot(upload: bool, track: bool) -> None:
     import lamindb as ln
 
     # Same default as export_db: count only the `all` space so verification matches.
-    original_counts = _count_instance_records()
+    original_counts = count_instance_records()
 
     modules_without_lamindb = ln_setup.settings.instance.modules
     modules_complete = modules_without_lamindb.copy()
