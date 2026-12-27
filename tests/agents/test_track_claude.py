@@ -35,7 +35,7 @@ def isolated(tmp_path, monkeypatch):
 
 def _write_transcript(tmp_path: Path) -> Path:
     p = tmp_path / "session.jsonl"
-    for entry in [
+    entries: list[dict] = [
         {"role": "user", "content": "do something"},
         {"role": "assistant", "content": "done"},
         {
@@ -49,9 +49,10 @@ def _write_transcript(tmp_path: Path) -> Path:
                 }
             ],
         },
-    ]:
-        with p.open("a") as f:
-            f.write(json.dumps({"message": entry}) + "\n")
+    ]
+    with p.open("a") as f:
+        for entry in entries:
+            f.write(json.dumps({"type": entry["role"], "message": entry}) + "\n")
     return p
 
 
@@ -72,7 +73,7 @@ def _write_transcript_with_usage(tmp_path: Path) -> Path:
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 200,
     }
-    entries = [
+    entries: list[dict] = [
         {"role": "user", "content": "do something"},
         {
             "role": "assistant",
@@ -126,7 +127,7 @@ def _write_transcript_with_usage(tmp_path: Path) -> Path:
     ]
     with p.open("a") as f:
         for entry in entries:
-            f.write(json.dumps({"message": entry}) + "\n")
+            f.write(json.dumps({"type": entry["role"], "message": entry}) + "\n")
     return p
 
 
@@ -209,15 +210,25 @@ def test_follow_up_reuses_run_and_replaces_report(tmp_path):
     assert run.transform.runs.count() == 1
 
 
-def test_finish_extracts_deduped_usage_metrics(tmp_path):
+@pytest.mark.parametrize("with_request_blobs", [False, True])
+def test_finish_extracts_deduped_usage_metrics(tmp_path, with_request_blobs):
     track_claudecode_session(name="usage test")
     uid = _run_uid_file().read_text().strip()
 
     transcript = _write_transcript_with_usage(tmp_path)
+    events = [json.loads(line) for line in transcript.read_text().splitlines()]
+    if with_request_blobs:
+        with transcript.open("a") as f:
+            for event in events:
+                f.write(json.dumps({**event, "type": "api-request-blob"}) + "\n")
     _transcript_path_file().write_text(str(transcript))
     finish_claudecode_session()
 
     session_run = ln.Run.get(uid=uid)
+    trace = (session_run.report.path / "trace.jsonl").read_text().splitlines()
+    assert [json.loads(line) for line in trace] == [
+        event["message"] for event in events
+    ]
     assert session_run.extra_data == {
         "n_tokens": 415,  # (100+20) + (50+30) + (5+200) + (10+0); msg_3 has no usage yet
         "n_steps": 3,  # msg_1, msg_2, msg_3

@@ -141,6 +141,9 @@ def _parse_transcript(transcript_path: Path) -> list[dict]:
                 entry = json.loads(line)
             except json.JSONDecodeError:
                 continue
+            # API request blobs repeat messages. Older transcripts omit the event type.
+            if "type" in entry and entry["type"] not in ("user", "assistant"):
+                continue
             msg = entry.get("message")
             if msg and msg.get("role") in ("user", "assistant"):
                 entries.append(msg)
